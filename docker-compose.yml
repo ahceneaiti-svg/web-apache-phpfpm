@@ -1,0 +1,21 @@
+services:
+  apache:
+    build: ./apache
+    ports:
+      - "8080:80"
+    volumes:
+      - ./src:/var/www/html
+    depends_on:
+      - php-fpm
+    networks:
+      - webnet
+
+  php-fpm:
+    build: ./php-fpm
+    volumes:
+      - ./src:/var/www/html
+    networks:
+      - webnet
+
+networks:
+  webnet:

@@ -1,0 +1,14 @@
+# Editeurs / OS
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environnement / secrets
+.env
+.env.*
+!.env.example
+
+# Kubernetes (sorties locales éventuelles)
+kubeconfig
+*.kubeconfig

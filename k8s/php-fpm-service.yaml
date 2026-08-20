@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: php-fpm
+  namespace: web
+  labels:
+    app.kubernetes.io/name: php-fpm
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/part-of: web
+spec:
+  # ClusterIP uniquement : php-fpm parle FastCGI (pas HTTP), ne doit jamais
+  # être exposé en dehors du cluster. Le nom de service "php-fpm" doit rester
+  # inchangé car il est en dur dans apache/vhost.conf
+  # (SetHandler "proxy:fcgi://php-fpm:9000").
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: php-fpm
+  ports:
+    - name: fastcgi
+      port: 9000
+      targetPort: 9000

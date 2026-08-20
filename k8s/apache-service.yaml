@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: apache
+  namespace: web
+  labels:
+    app.kubernetes.io/name: apache
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: web
+spec:
+  # NodePort choisi pour rester le plus simple possible (pas d'Ingress
+  # existant côté projet). Alternative plus "propre" pour un vrai cluster :
+  # type: ClusterIP + `kubectl port-forward svc/apache 8080:80 -n web`.
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: apache
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      nodePort: 30080

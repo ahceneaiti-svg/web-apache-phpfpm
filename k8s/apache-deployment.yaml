@@ -21,7 +21,10 @@ spec:
     spec:
       containers:
         - name: apache
-          image: ahceneaiti/web-apeche:1.0
+          image: ahceneaiti/web-apache:1.1
+          # 1.1 corrige un bug de 1.0 : l'image ne contenait pas src/ (COPY
+          # manquant), ce qui causait "DocumentRoot [/var/www/html] does not
+          # exist" côté Apache. Voir k8s/README.md.
           # Image publiée sur Docker Hub, tag fixe (versionné, pas "latest")
           # -> IfNotPresent. Aucun chargement manuel dans le cluster n'est
           # nécessaire, kubelet pull l'image depuis Docker Hub.

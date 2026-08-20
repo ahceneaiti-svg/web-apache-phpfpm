@@ -5,11 +5,21 @@ distant) la même stack que `docker-compose.yml` : Apache en reverse proxy
 FastCGI devant PHP-FPM.
 
 Les images sont publiées sur Docker Hub :
-- `ahceneaiti/web-apeche:1.0`
-- `ahceneaiti/web-phpfpm:1.0`
+- `ahceneaiti/web-apache:1.1`
+- `ahceneaiti/web-phpfpm:1.1`
 
 Aucun build/chargement local n'est requis pour déployer : `kubectl apply -k
 k8s/` suffit, le kubelet pull directement ces images depuis Docker Hub.
+
+> **Note sur le tag 1.0** : la version `1.0` initialement publiée avait été
+> buildée à partir des Dockerfiles `apache/Dockerfile` / `php-fpm/Dockerfile`
+> (ceux de docker-compose), qui ne font **pas** de `COPY src/` — le code
+> n'était présent que via le bind-mount local. Déployée telle quelle en K8s
+> (sans bind-mount possible), `/var/www/html` était vide/inexistant, d'où
+> l'erreur Apache `AH00112: Warning: DocumentRoot [/var/www/html] does not
+> exist`. Le tag `1.1` corrige ce problème en étant buildé à partir de
+> `k8s/apache.Dockerfile` / `k8s/php-fpm.Dockerfile` (avec `COPY src/`).
+> **Ne pas redéployer le tag 1.0.**
 
 ## Différence importante avec docker-compose : le code PHP n'est plus bind-monté
 
@@ -44,22 +54,33 @@ fichiers de configuration Apache.
 Depuis la racine du repo, avec le namespace Docker Hub `ahceneaiti` :
 
 ```bash
-docker build -f k8s/apache.Dockerfile   -t ahceneaiti/web-apeche:1.0  .
-docker build -f k8s/php-fpm.Dockerfile  -t ahceneaiti/web-phpfpm:1.0 .
+docker build -f k8s/apache.Dockerfile   -t ahceneaiti/web-apache:1.1  .
+docker build -f k8s/php-fpm.Dockerfile  -t ahceneaiti/web-phpfpm:1.1 .
 
 docker login
-docker push ahceneaiti/web-apeche:1.0
-docker push ahceneaiti/web-phpfpm:1.0
+docker push ahceneaiti/web-apache:1.1
+docker push ahceneaiti/web-phpfpm:1.1
 ```
 
-Les manifestes pointent sur ces images (`image: ahceneaiti/web-apeche:1.0` et
-`image: ahceneaiti/web-phpfpm:1.0`) avec `imagePullPolicy: IfNotPresent` (tag
+Après un build, vérifier que le code est bien présent avant de push (évite de
+reproduire le bug du tag 1.0) :
+
+```bash
+docker run --rm ahceneaiti/web-apache:1.1  sh -c 'ls -la /var/www/html'
+docker run --rm ahceneaiti/web-phpfpm:1.1  sh -c 'ls -la /var/www/html'
+```
+
+Les manifestes pointent sur ces images (`image: ahceneaiti/web-apache:1.1` et
+`image: ahceneaiti/web-phpfpm:1.1`) avec `imagePullPolicy: IfNotPresent` (tag
 versionné fixe, pas `latest`) : le kubelet les pull automatiquement depuis
 Docker Hub, sans chargement manuel dans le cluster.
 
-Pour une nouvelle version du code, incrémenter le tag (ex. `1.1`), rebuild,
+Pour une nouvelle version du code, incrémenter le tag (ex. `1.2`), rebuild,
 push, puis mettre à jour le champ `image:` dans `apache-deployment.yaml` /
 `php-fpm-deployment.yaml` avant de réappliquer (`kubectl apply -k k8s/`).
+Ne jamais réutiliser un tag déjà publié : avec `imagePullPolicy:
+IfNotPresent`, les nœuds ayant déjà mis l'ancienne image en cache ne
+repulleraient pas la nouvelle version.
 
 ## Déploiement
 

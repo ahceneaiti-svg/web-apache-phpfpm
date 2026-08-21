@@ -21,7 +21,7 @@ spec:
     spec:
       containers:
         - name: php-fpm
-          image: ahceneaiti/web-phpfpm:1.1
+          image: ahceneaiti/web-phpfpm:1.2
           # 1.1 corrige un bug de 1.0 : l'image ne contenait pas src/ (COPY
           # manquant), /var/www/html restait vide côté PHP-FPM. Voir
           # k8s/README.md.

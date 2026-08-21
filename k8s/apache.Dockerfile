@@ -7,8 +7,8 @@
 #
 # IMPORTANT : ce Dockerfile doit être buildé avec le contexte à la racine du repo
 # (pas ./apache), car il a besoin à la fois de apache/vhost.conf et de src/ :
-#   docker build -f k8s/apache.Dockerfile -t ahceneaiti/web-apache:1.1 .
-#   docker push ahceneaiti/web-apache:1.1
+#   docker build -f k8s/apache.Dockerfile -t ahceneaiti/web-apache:1.2 .
+#   docker push ahceneaiti/web-apache:1.2
 
 FROM httpd:2.4-alpine
 

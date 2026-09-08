@@ -1,0 +1,25 @@
+# Config du cluster kind pour un déploiement local.
+#
+# But : rendre le Service `apache` (type NodePort, nodePort 30080) joignable
+# directement depuis l'hôte sans port-forward, en mappant le port du nœud
+# kind vers un port localhost.
+#
+#   kind create cluster --name web --config k8s/kind-config.yaml
+#
+# Ensuite : http://localhost:8080  ->  nodePort 30080  ->  Service apache -> pods
+#
+# Sans ce mapping, un cluster kind n'expose aucun NodePort sur l'hôte
+# (les nœuds sont des containers Docker isolés) ; il faudrait alors passer
+# par `kubectl port-forward -n web svc/apache 8080:80`.
+apiVersion: kind.x-k8s.io/v1alpha4
+kind: Cluster
+name: web
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # hostPort : port ouvert sur localhost / containerPort : nodePort exposé
+      # sur le nœud kind. Doit correspondre à `nodePort: 30080` dans
+      # apache-service.yaml.
+      - containerPort: 30080
+        hostPort: 8080
+        protocol: TCP

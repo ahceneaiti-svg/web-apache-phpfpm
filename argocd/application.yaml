@@ -1,0 +1,52 @@
+# Application Argo CD : déploie la stack apache + php-fpm définie dans k8s/.
+#
+# À appliquer sur le cluster où tourne Argo CD (namespace argocd) :
+#   kubectl apply -f argocd/application.yaml
+#
+# Argo CD détecte automatiquement k8s/kustomization.yaml et applique le
+# kustomize (namespace web + Deployments/Services apache et php-fpm).
+#
+# Placé HORS de k8s/ pour ne pas être ramassé par le kustomize applicatif
+# (Argo CD ne doit pas gérer sa propre Application comme une ressource métier).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: web
+  namespace: argocd
+  # Empêche la suppression de l'Application tant que ses ressources ne sont
+  # pas nettoyées (prune ordonné).
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/name: web
+    app.kubernetes.io/part-of: web
+spec:
+  project: default
+
+  source:
+    repoURL: https://github.com/ahceneaiti-svg/web-apache-phpfpm.git
+    targetRevision: main
+    path: k8s
+
+  destination:
+    # Cluster où tourne Argo CD lui-même. Pour un cluster externe, remplacer
+    # par son URL d'API enregistrée dans Argo CD.
+    server: https://kubernetes.default.svc
+    # Namespace créé par k8s/namespace.yaml ; indiqué ici pour les ressources
+    # sans namespace explicite.
+    namespace: web
+
+  syncPolicy:
+    automated:
+      prune: true      # supprime dans le cluster ce qui disparaît du repo
+      selfHeal: true    # ré-applique si dérive manuelle (kubectl edit...)
+    syncOptions:
+      - CreateNamespace=true       # filet de sécurité si namespace.yaml retiré
+      - PruneLast=true             # prune après le reste du sync
+      - ApplyOutOfSyncOnly=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
